@@ -27,7 +27,7 @@
         href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=Orbitron:wght@400;500;600;700;800;900&display=swap"
         rel="stylesheet" />
 
-    <!-- GSAP -->
+    <!-- GSAP + Plugins -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
 
     <!-- Styles -->
@@ -36,90 +36,117 @@
 
 <body>
 
-    <!-- ============================================ -->
-    <!-- PRELOADER / OPENING CEREMONY                -->
-    <!-- ============================================ -->
+    <!-- PRELOADER -->
     <div id="preloader" class="preloader">
         <div class="preloader-line" id="preloaderLine"></div>
     </div>
 
-    <!-- ============================================ -->
-    <!-- PARTICLE CANVAS BACKGROUND                  -->
-    <!-- ============================================ -->
+    <!-- BACKGROUND LAYERS -->
+    <div class="bg-grid" id="bgGrid"></div>
+    <div class="scan-line" id="scanLine"></div>
     <canvas id="particleCanvas"></canvas>
 
-    <!-- ============================================ -->
-    <!-- MAIN CONTENT (Pre-Launch – Name Hidden)     -->
-    <!-- ============================================ -->
+    <!-- AMBIENT LIGHT ORBS -->
+    <div class="ambient-orb orb-1" id="orb1"></div>
+    <div class="ambient-orb orb-2" id="orb2"></div>
+    <div class="ambient-orb orb-3" id="orb3"></div>
+
+    <!-- MAIN CONTENT -->
     <main id="mainContent" class="main-content">
 
-        <!-- Abstract glowing symbol (NOT the name) -->
-        <div class="abstract-symbol" id="abstractSymbol">
-            <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" class="symbol-svg">
-                <circle cx="60" cy="60" r="54" stroke="url(#symGrad)" stroke-width="1.5" opacity="0.6" />
-                <circle cx="60" cy="60" r="38" stroke="url(#symGrad)" stroke-width="1" opacity="0.35" />
-                <circle cx="60" cy="60" r="22" stroke="url(#symGrad)" stroke-width="0.8" opacity="0.2" />
-                <!-- Fork abstraction -->
-                <path d="M48 42 L60 28 L72 42" stroke="url(#symGrad)" stroke-width="2" stroke-linecap="round"
-                    fill="none" />
-                <line x1="60" y1="28" x2="60" y2="78" stroke="url(#symGrad)" stroke-width="2" stroke-linecap="round" />
-                <path d="M48 72 L60 86 L72 72" stroke="url(#symGrad)" stroke-width="2" stroke-linecap="round"
-                    fill="none" />
-                <defs>
-                    <linearGradient id="symGrad" x1="0" y1="0" x2="120" y2="120">
-                        <stop offset="0%" stop-color="#00d4ff" />
-                        <stop offset="50%" stop-color="#6366f1" />
-                        <stop offset="100%" stop-color="#a855f7" />
-                    </linearGradient>
-                </defs>
-            </svg>
-            <div class="symbol-glow"></div>
+        <!-- Orbiting rings around the symbol -->
+        <div class="symbol-container" id="symbolContainer">
+            <div class="orbit-ring ring-1" id="ring1"></div>
+            <div class="orbit-ring ring-2" id="ring2"></div>
+            <div class="orbit-ring ring-3" id="ring3"></div>
+            <div class="orbit-dot dot-1" id="dot1"></div>
+            <div class="orbit-dot dot-2" id="dot2"></div>
+            <div class="orbit-dot dot-3" id="dot3"></div>
+
+            <!-- Abstract glowing symbol -->
+            <div class="abstract-symbol" id="abstractSymbol">
+                <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" class="symbol-svg">
+                    <circle cx="60" cy="60" r="54" stroke="url(#symGrad)" stroke-width="1.5" opacity="0.6" />
+                    <circle cx="60" cy="60" r="38" stroke="url(#symGrad)" stroke-width="1" opacity="0.35" />
+                    <circle cx="60" cy="60" r="22" stroke="url(#symGrad)" stroke-width="0.8" opacity="0.2" />
+                    <path d="M48 42 L60 28 L72 42" stroke="url(#symGrad)" stroke-width="2" stroke-linecap="round"
+                        fill="none" />
+                    <line x1="60" y1="28" x2="60" y2="78" stroke="url(#symGrad)" stroke-width="2"
+                        stroke-linecap="round" />
+                    <path d="M48 72 L60 86 L72 72" stroke="url(#symGrad)" stroke-width="2" stroke-linecap="round"
+                        fill="none" />
+                    <defs>
+                        <linearGradient id="symGrad" x1="0" y1="0" x2="120" y2="120">
+                            <stop offset="0%" stop-color="#00d4ff" />
+                            <stop offset="50%" stop-color="#6366f1" />
+                            <stop offset="100%" stop-color="#a855f7" />
+                        </linearGradient>
+                    </defs>
+                </svg>
+                <div class="symbol-glow"></div>
+                <div class="symbol-pulse" id="symbolPulse"></div>
+            </div>
         </div>
 
-        <!-- Taglines (NO community name here) -->
+        <!-- Taglines with scramble effect -->
         <div class="tagline-block" id="taglineBlock">
-            <p class="tagline-line tl-1">An Open Source Movement</p>
-            <p class="tagline-line tl-2">Department of Computer Applications</p>
-            <p class="tagline-line tl-3">PSG Tech</p>
+            <p class="tagline-line tl-1" id="tagline1">An Open Source Movement</p>
+            <div class="tagline-divider" id="taglineDivider"></div>
+            <p class="tagline-line tl-2" id="tagline2">Department of Computer Applications</p>
+            <p class="tagline-line tl-3" id="tagline3">PSG Tech</p>
+        </div>
+
+        <!-- Animated typing line -->
+        <div class="typing-line" id="typingLine">
+            <span class="typing-prefix">&gt;&nbsp;</span>
+            <span class="typing-text" id="typingText"></span>
+            <span class="typing-cursor">|</span>
         </div>
 
         <!-- Grand Launch Button -->
         <div class="launch-section" id="launchSection">
+            <div class="btn-outer-ring" id="btnOuterRing"></div>
             <button id="launchBtn" class="launch-btn" aria-label="Initiate Launch">
                 <span class="btn-text">INITIATE LAUNCH</span>
                 <span class="btn-glow"></span>
                 <span class="btn-ripple"></span>
+                <span class="btn-particles" id="btnParticles"></span>
             </button>
+        </div>
+
+        <!-- Corner decorations -->
+        <div class="corner-decor top-left"></div>
+        <div class="corner-decor top-right"></div>
+        <div class="corner-decor bottom-left"></div>
+        <div class="corner-decor bottom-right"></div>
+
+        <!-- Status bar -->
+        <div class="status-bar" id="statusBar">
+            <span class="status-dot"></span>
+            <span class="status-text">SYSTEM READY</span>
         </div>
     </main>
 
-    <!-- ============================================ -->
-    <!-- COUNTDOWN OVERLAY                            -->
-    <!-- ============================================ -->
+    <!-- COUNTDOWN OVERLAY -->
     <div id="countdownOverlay" class="countdown-overlay">
         <div class="countdown-bg-glow" id="countdownGlow"></div>
-        <div class="countdown-number" id="countdownNumber">10</div>
+        <div class="countdown-number" id="countdownNumber"></div>
+        <div class="countdown-label" id="countdownLabel">LAUNCHING IN</div>
     </div>
 
-    <!-- ============================================ -->
-    <!-- REVEAL OVERLAY (Post-Countdown)              -->
-    <!-- ============================================ -->
+    <!-- REVEAL OVERLAY -->
     <div id="revealOverlay" class="reveal-overlay">
-        <!-- Energy burst -->
         <div class="energy-burst" id="energyBurst"></div>
-
-        <!-- Reveal Content – injected dynamically for strict hidden identity -->
-        <div class="reveal-content" id="revealContent">
-            <!-- Name will be injected here by JS after countdown -->
+        <div class="reveal-rings" id="revealRings">
+            <div class="reveal-ring rr-1"></div>
+            <div class="reveal-ring rr-2"></div>
+            <div class="reveal-ring rr-3"></div>
         </div>
-
-        <!-- Confetti canvas -->
+        <div class="reveal-content" id="revealContent"></div>
         <canvas id="confettiCanvas"></canvas>
     </div>
 
-    <!-- ============================================ -->
-    <!-- AUDIO TOGGLE                                 -->
-    <!-- ============================================ -->
+    <!-- AUDIO TOGGLE -->
     <button id="audioToggle" class="audio-toggle" aria-label="Toggle audio">
         <svg class="audio-icon audio-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round">
@@ -135,7 +162,6 @@
         </svg>
     </button>
 
-    <!-- Scripts -->
     <script src="script.js"></script>
 </body>
 

@@ -1,340 +1,565 @@
 /* ================================================
-   PSGMX Forks – Grand Reveal Script
-   Hidden Identity → Countdown → Name Reveal
+   PSGMX Forks – Grand Reveal v3
+   Enhanced animations, richer GSAP, musical audio
    ================================================ */
 
-; (function () {
+(function () {
   'use strict';
 
   /* ------------------------------------------------
      DOM References
      ------------------------------------------------ */
-  const $ = (s) => document.querySelector(s);
-  const $$ = (s) => [...document.querySelectorAll(s)];
-
-  const preloader = $('#preloader');
-  const preloaderLine = $('#preloaderLine');
-  const particleCanvas = $('#particleCanvas');
-  const mainContent = $('#mainContent');
-  const abstractSymbol = $('#abstractSymbol');
-  const taglineBlock = $('#taglineBlock');
-  const taglineLines = $$('.tagline-line');
-  const launchSection = $('#launchSection');
-  const launchBtn = $('#launchBtn');
-  const countdownOverlay = $('#countdownOverlay');
-  const countdownGlow = $('#countdownGlow');
-  const countdownNumber = $('#countdownNumber');
-  const revealOverlay = $('#revealOverlay');
-  const energyBurst = $('#energyBurst');
-  const revealContent = $('#revealContent');
-  const confettiCanvas = $('#confettiCanvas');
-  const audioToggle = $('#audioToggle');
+  var preloader = document.getElementById('preloader');
+  var preloaderLine = document.getElementById('preloaderLine');
+  var bgGrid = document.getElementById('bgGrid');
+  var scanLine = document.getElementById('scanLine');
+  var particleCanvas = document.getElementById('particleCanvas');
+  var ctx = particleCanvas.getContext('2d');
+  var mainContent = document.getElementById('mainContent');
+  var abstractSymbol = document.getElementById('abstractSymbol');
+  var symbolContainer = document.getElementById('symbolContainer');
+  var symbolPulse = document.getElementById('symbolPulse');
+  var launchSection = document.getElementById('launchSection');
+  var launchBtn = document.getElementById('launchBtn');
+  var btnOuterRing = document.getElementById('btnOuterRing');
+  var taglineBlock = document.getElementById('taglineBlock');
+  var taglineLines = document.querySelectorAll('.tagline-line');
+  var taglineDivider = document.getElementById('taglineDivider');
+  var typingLine = document.getElementById('typingLine');
+  var typingText = document.getElementById('typingText');
+  var statusBar = document.getElementById('statusBar');
+  var orbitRings = document.querySelectorAll('.orbit-ring');
+  var orbitDots = document.querySelectorAll('.orbit-dot');
+  var cornerDecors = document.querySelectorAll('.corner-decor');
+  var ambientOrbs = document.querySelectorAll('.ambient-orb');
+  var countdownOverlay = document.getElementById('countdownOverlay');
+  var countdownNumber = document.getElementById('countdownNumber');
+  var countdownGlow = document.getElementById('countdownGlow');
+  var countdownLabel = document.getElementById('countdownLabel');
+  var revealOverlay = document.getElementById('revealOverlay');
+  var revealContent = document.getElementById('revealContent');
+  var energyBurst = document.getElementById('energyBurst');
+  var revealRings = document.querySelectorAll('.reveal-ring');
+  var confettiCanvas = document.getElementById('confettiCanvas');
+  var confettiCtx = confettiCanvas.getContext('2d');
+  var audioToggle = document.getElementById('audioToggle');
 
   /* ------------------------------------------------
-     Particle System (Canvas)
+     Particle System (Enhanced with connections)
      ------------------------------------------------ */
-  const ctx = particleCanvas.getContext('2d');
-  let particles = [];
-  let codeSnippets = [];
-  let mouseX = window.innerWidth / 2;
-  let mouseY = window.innerHeight / 2;
-  let particleSpeedMultiplier = 1; // increases during countdown
-
-  const CODE_FRAGMENTS = [
-    'git fork', 'npm init', 'const app', '() => {}', 'pip install',
-    'git push', 'open source', '<div />', 'fn main()', '#include',
-    'import os', 'def run():', 'class App', '0x0F172A', 'merge PR',
-    'README.md', 'async/await', 'docker run', 'git clone', 'cargo build'
-  ];
+  var particles = [];
+  var codeFragments = [];
+  var mouseX = 0, mouseY = 0;
+  var particleSpeedMultiplier = 1;
+  var PARTICLE_COUNT = 65;
+  var CONNECTION_DISTANCE = 120;
 
   function resizeCanvas() {
     particleCanvas.width = window.innerWidth;
     particleCanvas.height = window.innerHeight;
-    if (confettiCanvas) {
-      confettiCanvas.width = window.innerWidth;
-      confettiCanvas.height = window.innerHeight;
-    }
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function createParticle() {
+    return {
+      x: Math.random() * particleCanvas.width,
+      y: Math.random() * particleCanvas.height,
+      size: Math.random() * 2 + 0.5,
+      speedX: (Math.random() - 0.5) * 0.4,
+      speedY: (Math.random() - 0.5) * 0.4,
+      opacity: Math.random() * 0.5 + 0.15,
+      hue: 195 + Math.random() * 75
+    };
   }
 
-  function createParticles(count) {
-    count = count || 100;
-    particles = [];
-    for (let i = 0; i < count; i++) {
-      particles.push({
-        x: Math.random() * particleCanvas.width,
-        y: Math.random() * particleCanvas.height,
-        radius: Math.random() * 1.6 + 0.3,
-        vx: (Math.random() - 0.5) * 0.25,
-        vy: (Math.random() - 0.5) * 0.25,
-        baseVx: (Math.random() - 0.5) * 0.25,
-        baseVy: (Math.random() - 0.5) * 0.25,
-        alpha: Math.random() * 0.45 + 0.08,
-        hue: Math.random() > 0.5 ? 195 : 265
-      });
-    }
+  for (var i = 0; i < PARTICLE_COUNT; i++) {
+    particles.push(createParticle());
   }
 
-  function createCodeSnippets(count) {
-    count = count || 10;
-    codeSnippets = [];
-    for (let i = 0; i < count; i++) {
-      codeSnippets.push({
-        text: CODE_FRAGMENTS[Math.floor(Math.random() * CODE_FRAGMENTS.length)],
-        x: Math.random() * particleCanvas.width,
-        y: Math.random() * particleCanvas.height,
-        alpha: 0,
-        targetAlpha: Math.random() * 0.12 + 0.03,
-        speed: Math.random() * 0.12 + 0.04,
-        fadeDir: 1,
-        size: Math.random() * 3 + 10
-      });
-    }
+  // Code fragments floating in background
+  var codeSnippets = ['fork()', 'git push', 'merge', '0xFF', '{...}', 'async', 'deploy', 'main()', '</>',
+    'commit', '$ git', 'pull', 'branch', '=> {}', 'open-source', 'npm run', 'build',
+    'const', 'export', 'sudo', './run', '>> log', 'init'];
+  for (var j = 0; j < 14; j++) {
+    codeFragments.push({
+      text: codeSnippets[j % codeSnippets.length],
+      x: Math.random() * particleCanvas.width,
+      y: Math.random() * particleCanvas.height,
+      speedY: -0.15 - Math.random() * 0.2,
+      speedX: (Math.random() - 0.5) * 0.15,
+      opacity: 0.06 + Math.random() * 0.06,
+      size: 9 + Math.random() * 4
+    });
   }
+
+  document.addEventListener('mousemove', function (e) {
+    mouseX = e.clientX; mouseY = e.clientY;
+  });
 
   function drawParticles() {
     ctx.clearRect(0, 0, particleCanvas.width, particleCanvas.height);
 
     // Smooth light streaks
-    for (let i = 0; i < 3; i++) {
-      var t = (performance.now() * 0.00006 * particleSpeedMultiplier + i * 1.2) % 1;
+    for (var s = 0; s < 4; s++) {
+      var t = (performance.now() * 0.00005 * particleSpeedMultiplier + s * 0.9) % 1;
       var sx = -100 + t * (particleCanvas.width + 200);
-      var sy = particleCanvas.height * (0.2 + i * 0.25);
-      var grad = ctx.createLinearGradient(sx - 250, sy, sx + 250, sy);
-      var streakAlpha = 0.035 + Math.sin(performance.now() * 0.0008) * 0.015;
+      var sy = particleCanvas.height * (0.15 + s * 0.2);
+      var grad = ctx.createLinearGradient(sx - 300, sy, sx + 300, sy);
+      var streakAlpha = 0.025 + Math.sin(performance.now() * 0.0006 + s) * 0.012;
       grad.addColorStop(0, 'transparent');
-      grad.addColorStop(0.5, 'hsla(' + (195 + i * 35) + ', 100%, 70%, ' + streakAlpha + ')');
+      grad.addColorStop(0.5, 'hsla(' + (195 + s * 25) + ', 100%, 70%, ' + streakAlpha + ')');
       grad.addColorStop(1, 'transparent');
       ctx.beginPath();
-      ctx.moveTo(sx - 250, sy);
-      ctx.lineTo(sx + 250, sy);
+      ctx.moveTo(sx - 300, sy);
+      ctx.lineTo(sx + 300, sy);
       ctx.strokeStyle = grad;
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1;
       ctx.stroke();
     }
 
-    // Dots
-    for (var pi = 0; pi < particles.length; pi++) {
-      var p = particles[pi];
-      var dx = p.x - mouseX;
-      var dy = p.y - mouseY;
+    // Particles
+    for (var i = 0; i < particles.length; i++) {
+      var p = particles[i];
+      p.x += p.speedX * particleSpeedMultiplier;
+      p.y += p.speedY * particleSpeedMultiplier;
+
+      // Mouse interaction
+      var dx = mouseX - p.x, dy = mouseY - p.y;
       var dist = Math.sqrt(dx * dx + dy * dy);
-      if (dist < 160) {
-        var force = (160 - dist) / 160 * 0.35;
-        p.vx += (dx / dist) * force;
-        p.vy += (dy / dist) * force;
+      if (dist < 140) {
+        var force = (140 - dist) / 140 * 0.012;
+        p.x -= dx * force;
+        p.y -= dy * force;
       }
 
-      p.x += p.vx * particleSpeedMultiplier;
-      p.y += p.vy * particleSpeedMultiplier;
-      p.vx *= 0.98;
-      p.vy *= 0.98;
-
-      // Dampen back toward base velocity
-      p.vx += (p.baseVx - p.vx) * 0.01;
-      p.vy += (p.baseVy - p.vy) * 0.01;
-
-      if (p.x < 0) p.x = particleCanvas.width;
-      if (p.x > particleCanvas.width) p.x = 0;
-      if (p.y < 0) p.y = particleCanvas.height;
-      if (p.y > particleCanvas.height) p.y = 0;
+      if (p.x < -20) p.x = particleCanvas.width + 20;
+      if (p.x > particleCanvas.width + 20) p.x = -20;
+      if (p.y < -20) p.y = particleCanvas.height + 20;
+      if (p.y > particleCanvas.height + 20) p.y = -20;
 
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-      ctx.fillStyle = 'hsla(' + p.hue + ', 80%, 70%, ' + p.alpha + ')';
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fillStyle = 'hsla(' + p.hue + ', 80%, 70%, ' + p.opacity + ')';
       ctx.fill();
     }
 
-    // Code snippets
-    for (var si = 0; si < codeSnippets.length; si++) {
-      var s = codeSnippets[si];
-      s.y -= s.speed * particleSpeedMultiplier;
-      if (s.y < -30) {
-        s.y = particleCanvas.height + 20;
-        s.x = Math.random() * particleCanvas.width;
-        s.text = CODE_FRAGMENTS[Math.floor(Math.random() * CODE_FRAGMENTS.length)];
+    // Connections between nearby particles
+    ctx.lineWidth = 0.4;
+    for (var a = 0; a < particles.length; a++) {
+      for (var b = a + 1; b < particles.length; b++) {
+        var pa = particles[a], pb = particles[b];
+        var cdx = pa.x - pb.x, cdy = pa.y - pb.y;
+        var cdist = Math.sqrt(cdx * cdx + cdy * cdy);
+        if (cdist < CONNECTION_DISTANCE) {
+          var alpha = (1 - cdist / CONNECTION_DISTANCE) * 0.08;
+          ctx.beginPath();
+          ctx.moveTo(pa.x, pa.y);
+          ctx.lineTo(pb.x, pb.y);
+          ctx.strokeStyle = 'rgba(0, 212, 255, ' + alpha + ')';
+          ctx.stroke();
+        }
       }
-      s.alpha += 0.002 * s.fadeDir;
-      if (s.alpha >= s.targetAlpha) s.fadeDir = -1;
-      if (s.alpha <= 0) { s.fadeDir = 1; s.alpha = 0; }
+    }
 
-      ctx.font = s.size + "px 'Space Grotesk', monospace";
-      ctx.fillStyle = 'rgba(0, 212, 255, ' + s.alpha + ')';
-      ctx.fillText(s.text, s.x, s.y);
+    // Code fragments
+    ctx.font = '11px "Space Grotesk", monospace';
+    for (var k = 0; k < codeFragments.length; k++) {
+      var f = codeFragments[k];
+      f.x += f.speedX * particleSpeedMultiplier;
+      f.y += f.speedY * particleSpeedMultiplier;
+      if (f.y < -30) { f.y = particleCanvas.height + 30; f.x = Math.random() * particleCanvas.width; }
+      if (f.x < -50) f.x = particleCanvas.width + 50;
+      if (f.x > particleCanvas.width + 50) f.x = -50;
+      ctx.fillStyle = 'rgba(0, 212, 255, ' + f.opacity + ')';
+      ctx.fillText(f.text, f.x, f.y);
     }
 
     requestAnimationFrame(drawParticles);
   }
+  requestAnimationFrame(drawParticles);
 
-  function initParticles() {
-    resizeCanvas();
-    createParticles();
-    createCodeSnippets();
-    drawParticles();
+  /* ------------------------------------------------
+     Text Scramble Effect
+     ------------------------------------------------ */
+  var scrambleChars = '!<>-_\\/[]{}—=+*^?#_ABCDEFGHIJKLMNOPQR';
+
+  function scrambleText(el, finalText, duration, callback) {
+    var length = finalText.length;
+    var startTime = performance.now();
+    var currentText = '';
+
+    function update() {
+      var elapsed = performance.now() - startTime;
+      var progress = Math.min(elapsed / duration, 1);
+      var revealedChars = Math.floor(progress * length);
+      currentText = '';
+      for (var i = 0; i < length; i++) {
+        if (i < revealedChars) {
+          currentText += finalText[i];
+        } else if (finalText[i] === ' ') {
+          currentText += ' ';
+        } else {
+          currentText += scrambleChars[Math.floor(Math.random() * scrambleChars.length)];
+        }
+      }
+      el.textContent = currentText;
+      if (progress < 1) {
+        requestAnimationFrame(update);
+      } else {
+        el.textContent = finalText;
+        if (callback) callback();
+      }
+    }
+    requestAnimationFrame(update);
   }
 
   /* ------------------------------------------------
-     Magnetic Launch Button
+     Typing Effect
      ------------------------------------------------ */
-  function initMagneticButton() {
-    var mag = 0.3;
+  var typingMessages = [
+    'initializing open-source protocols...',
+    'connecting to the community...',
+    'compiling dreams into reality...',
+    'preparing launch sequence...',
+    'all systems nominal. ready.'
+  ];
 
-    launchBtn.addEventListener('mousemove', function (e) {
-      var rect = launchBtn.getBoundingClientRect();
-      var x = e.clientX - rect.left - rect.width / 2;
-      var y = e.clientY - rect.top - rect.height / 2;
-      gsap.to(launchBtn, { x: x * mag, y: y * mag, duration: 0.3, ease: 'power2.out' });
-    });
+  function typeMessage(msgIndex) {
+    if (msgIndex >= typingMessages.length) return;
+    var msg = typingMessages[msgIndex];
+    var charIndex = 0;
+    typingText.textContent = '';
 
-    launchBtn.addEventListener('mouseleave', function () {
-      gsap.to(launchBtn, { x: 0, y: 0, duration: 0.5, ease: 'elastic.out(1, 0.5)' });
-    });
+    function typeChar() {
+      if (charIndex < msg.length) {
+        typingText.textContent += msg[charIndex];
+        charIndex++;
+        setTimeout(typeChar, 30 + Math.random() * 40);
+      } else {
+        setTimeout(function () {
+          gsap.to(typingText, {
+            opacity: 0, duration: 0.3,
+            onComplete: function () {
+              typingText.textContent = '';
+              gsap.set(typingText, { opacity: 1 });
+              typeMessage(msgIndex + 1);
+            }
+          });
+        }, 1200);
+      }
+    }
+    typeChar();
+  }
 
-    launchBtn.addEventListener('mouseenter', function (e) {
-      var ripple = launchBtn.querySelector('.btn-ripple');
-      var rect = launchBtn.getBoundingClientRect();
-      gsap.set(ripple, { left: e.clientX - rect.left, top: e.clientY - rect.top, width: 0, height: 0, opacity: 0.6 });
-      gsap.to(ripple, { width: 350, height: 350, opacity: 0, duration: 0.8, ease: 'power2.out' });
+  /* ------------------------------------------------
+     Scan Line Animation
+     ------------------------------------------------ */
+  function animateScanLine() {
+    gsap.set(scanLine, { top: '-2px', opacity: 0 });
+    gsap.to(scanLine, {
+      top: '100vh', opacity: 0.35,
+      duration: 4, ease: 'none',
+      onComplete: function () {
+        setTimeout(animateScanLine, 2000 + Math.random() * 3000);
+      }
     });
   }
 
   /* ------------------------------------------------
-     Confetti System
+     Confetti System (Enhanced)
      ------------------------------------------------ */
+  var confettiPieces = [];
+  var sparks = [];
+
   function launchConfetti() {
-    var cCtx = confettiCanvas.getContext('2d');
-    var pieces = [];
-    var sparks = [];
-    var colors = ['#00d4ff', '#a855f7', '#ec4899', '#3b82f6', '#10b981', '#f59e0b', '#ffffff'];
-    var cx = confettiCanvas.width / 2;
-    var cy = confettiCanvas.height / 2;
-
-    for (var i = 0; i < 250; i++) {
-      pieces.push({
-        x: cx + (Math.random() - 0.5) * 80,
-        y: cy,
-        vx: (Math.random() - 0.5) * 20,
-        vy: Math.random() * -22 - 4,
-        w: Math.random() * 9 + 3,
-        h: Math.random() * 5 + 2,
+    var colors = ['#00d4ff', '#6366f1', '#a855f7', '#ec4899', '#3b82f6',
+      '#10b981', '#f59e0b', '#ffffff', '#06b6d4'];
+    // Confetti
+    for (var i = 0; i < 150; i++) {
+      confettiPieces.push({
+        x: confettiCanvas.width / 2 + (Math.random() - 0.5) * 200,
+        y: confettiCanvas.height / 2,
+        vx: (Math.random() - 0.5) * 18,
+        vy: -Math.random() * 20 - 5,
         color: colors[Math.floor(Math.random() * colors.length)],
-        rot: Math.random() * 360,
-        rotSpd: (Math.random() - 0.5) * 14,
-        grav: 0.22 + Math.random() * 0.15,
-        alpha: 1
+        size: Math.random() * 8 + 3,
+        rotation: Math.random() * 360,
+        rotSpeed: (Math.random() - 0.5) * 12,
+        decay: 0.97 + Math.random() * 0.02,
+        gravity: 0.15
       });
     }
-
-    for (var j = 0; j < 80; j++) {
+    // Sparks
+    for (var j = 0; j < 60; j++) {
       var angle = Math.random() * Math.PI * 2;
-      var spd = Math.random() * 14 + 4;
+      var speed = 4 + Math.random() * 12;
       sparks.push({
-        x: cx, y: cy,
-        vx: Math.cos(angle) * spd,
-        vy: Math.sin(angle) * spd,
-        r: Math.random() * 2.5 + 0.5,
+        x: confettiCanvas.width / 2,
+        y: confettiCanvas.height / 2,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        size: Math.random() * 2.5 + 0.5,
         color: colors[Math.floor(Math.random() * colors.length)],
-        alpha: 1,
-        decay: 0.012 + Math.random() * 0.01
+        life: 1
       });
     }
+    drawConfetti();
+  }
 
-    function draw() {
-      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
-      var alive = false;
+  function drawConfetti() {
+    confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    var alive = false;
 
-      for (var i = 0; i < pieces.length; i++) {
-        var c = pieces[i];
-        c.vy += c.grav; c.x += c.vx; c.y += c.vy;
-        c.vx *= 0.99; c.rot += c.rotSpd; c.alpha -= 0.0025;
-        if (c.alpha <= 0) continue;
-        alive = true;
-        cCtx.save();
-        cCtx.translate(c.x, c.y);
-        cCtx.rotate(c.rot * Math.PI / 180);
-        cCtx.globalAlpha = c.alpha;
-        cCtx.fillStyle = c.color;
-        cCtx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
-        cCtx.restore();
+    for (var i = confettiPieces.length - 1; i >= 0; i--) {
+      var c = confettiPieces[i];
+      c.vy += c.gravity;
+      c.vx *= c.decay;
+      c.vy *= c.decay;
+      c.x += c.vx;
+      c.y += c.vy;
+      c.rotation += c.rotSpeed;
+      var alpha = Math.max(0, 1 - c.y / (confettiCanvas.height + 100));
+      if (alpha <= 0 || c.y > confettiCanvas.height + 50) {
+        confettiPieces.splice(i, 1);
+        continue;
       }
-
-      for (var j = 0; j < sparks.length; j++) {
-        var s = sparks[j];
-        s.x += s.vx; s.y += s.vy; s.vy += 0.06;
-        s.alpha -= s.decay;
-        if (s.alpha <= 0) continue;
-        alive = true;
-        cCtx.beginPath();
-        cCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        cCtx.globalAlpha = s.alpha;
-        cCtx.fillStyle = s.color;
-        cCtx.fill();
-      }
-
-      cCtx.globalAlpha = 1;
-      if (alive) requestAnimationFrame(draw);
+      alive = true;
+      confettiCtx.save();
+      confettiCtx.translate(c.x, c.y);
+      confettiCtx.rotate((c.rotation * Math.PI) / 180);
+      confettiCtx.fillStyle = c.color;
+      confettiCtx.globalAlpha = alpha;
+      confettiCtx.fillRect(-c.size / 2, -c.size / 4, c.size, c.size / 2);
+      confettiCtx.restore();
     }
 
-    draw();
+    for (var j = sparks.length - 1; j >= 0; j--) {
+      var s = sparks[j];
+      s.x += s.vx;
+      s.y += s.vy;
+      s.life -= 0.02;
+      if (s.life <= 0) { sparks.splice(j, 1); continue; }
+      alive = true;
+      confettiCtx.beginPath();
+      confettiCtx.arc(s.x, s.y, s.size * s.life, 0, Math.PI * 2);
+      confettiCtx.fillStyle = s.color;
+      confettiCtx.globalAlpha = s.life;
+      confettiCtx.fill();
+    }
+
+    confettiCtx.globalAlpha = 1;
+    if (alive) requestAnimationFrame(drawConfetti);
   }
 
   /* ------------------------------------------------
-     Audio (optional ambient + tension)
+     Audio System
+     Auto-initializes on launch click for reliable playback.
      ------------------------------------------------ */
   var audioCtxStarted = false;
   var audioCtx, masterGain;
-  var isMuted = true;
+  var isMuted = false;
   var drones = [];
+  var baseDroneFreqs = [55, 82.5, 110, 165];
+  var baseDroneVols = [0.05, 0.035, 0.025, 0.015];
 
-  function initAudio() {
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    masterGain = audioCtx.createGain();
-    masterGain.gain.value = 0;
-    masterGain.connect(audioCtx.destination);
+  function ensureAudioContext() {
+    if (audioCtxStarted) return;
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.5;
+      masterGain.connect(audioCtx.destination);
 
-    function drone(freq, det, vol) {
-      var osc = audioCtx.createOscillator();
-      var g = audioCtx.createGain();
-      osc.type = 'sine'; osc.frequency.value = freq; osc.detune.value = det;
-      g.gain.value = vol;
-      osc.connect(g); g.connect(masterGain); osc.start();
-      drones.push({ osc: osc, gain: g });
+      // Ambient drones – richer with 4 voices
+      baseDroneFreqs.forEach(function (freq, i) {
+        var osc = audioCtx.createOscillator();
+        var g = audioCtx.createGain();
+        osc.type = i < 2 ? 'sine' : 'triangle';
+        osc.frequency.value = freq;
+        osc.detune.value = [0, 7, -5, 3][i];
+        g.gain.value = baseDroneVols[i];
+
+        // Add subtle tremolo to later drones
+        if (i >= 2) {
+          var lfo = audioCtx.createOscillator();
+          var lfoGain = audioCtx.createGain();
+          lfo.frequency.value = 0.3 + i * 0.1;
+          lfoGain.gain.value = baseDroneVols[i] * 0.3;
+          lfo.connect(lfoGain);
+          lfoGain.connect(g.gain);
+          lfo.start();
+        }
+
+        osc.connect(g);
+        g.connect(masterGain);
+        osc.start();
+        drones.push({ osc: osc, gain: g, baseFreq: freq, baseVol: baseDroneVols[i] });
+      });
+
+      audioCtxStarted = true;
+      audioToggle.classList.remove('muted');
+    } catch (e) {
+      audioCtxStarted = false;
     }
-
-    drone(70, 0, 0.06);
-    drone(105, 5, 0.04);
-    drone(140, -3, 0.03);
-    audioCtxStarted = true;
   }
 
   function toggleAudio() {
-    if (!audioCtxStarted) initAudio();
+    if (!audioCtxStarted) {
+      ensureAudioContext();
+      if (!audioCtxStarted) return;
+    }
     isMuted = !isMuted;
     audioToggle.classList.toggle('muted', isMuted);
-    gsap.to(masterGain.gain, { value: isMuted ? 0 : 0.5, duration: 0.5 });
+    masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+    masterGain.gain.linearRampToValueAtTime(isMuted ? 0 : 0.5, audioCtx.currentTime + 0.3);
   }
 
-  // Rising tension during countdown: increase drone pitch + volume
+  // Rising tension during countdown – pitch shift + volume increase
   function raiseTension(progress) {
-    // progress goes from 0 (start) to 1 (end)
-    if (!audioCtxStarted || isMuted) return;
-    drones.forEach(function (d, i) {
-      d.osc.frequency.value = [70, 105, 140][i] * (1 + progress * 0.5);
-      d.gain.gain.value = [0.06, 0.04, 0.03][i] * (1 + progress * 2);
+    if (!audioCtxStarted) return;
+    drones.forEach(function (d) {
+      var now = audioCtx.currentTime;
+      d.osc.frequency.cancelScheduledValues(now);
+      d.osc.frequency.linearRampToValueAtTime(d.baseFreq * (1 + progress * 0.8), now + 0.9);
+      d.gain.gain.cancelScheduledValues(now);
+      d.gain.gain.linearRampToValueAtTime(Math.min(d.baseVol * (1 + progress * 4), 0.3), now + 0.9);
     });
   }
 
-  // Short ignition burst
-  function playIgnitionSound() {
-    if (!audioCtxStarted || isMuted) return;
+  // Musical countdown tick – plays a descending note
+  function playCountdownTick(count) {
+    if (!audioCtxStarted) return;
+    var now = audioCtx.currentTime;
+
+    // Main tone
     var osc = audioCtx.createOscillator();
     var g = audioCtx.createGain();
-    osc.type = 'sawtooth'; osc.frequency.value = 80;
-    g.gain.value = 0.3;
-    osc.connect(g); g.connect(masterGain);
-    osc.start();
-    osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.4);
-    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.6);
-    osc.stop(audioCtx.currentTime + 0.7);
+    // Musical scale descending: higher counts = higher notes
+    var noteFreqs = {
+      15: 523, 14: 494, 13: 466, 12: 440, 11: 415, 10: 392,
+      9: 370, 8: 349, 7: 330, 6: 311, 5: 293, 4: 261,
+      3: 220, 2: 185, 1: 147, 0: 110
+    };
+    var freq = noteFreqs[count] || 261;
+    osc.type = count <= 3 ? 'sawtooth' : 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.7, now + 0.4);
+    g.gain.setValueAtTime(count <= 3 ? 0.25 : 0.15, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+    osc.connect(g);
+    g.connect(masterGain);
+    osc.start(now);
+    osc.stop(now + 0.55);
+
+    // Sub bass thump
+    var sub = audioCtx.createOscillator();
+    var sg = audioCtx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(count <= 5 ? 50 : 65, now);
+    sub.frequency.exponentialRampToValueAtTime(30, now + 0.25);
+    sg.gain.setValueAtTime(count <= 3 ? 0.3 : 0.15, now);
+    sg.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+    sub.connect(sg);
+    sg.connect(masterGain);
+    sub.start(now);
+    sub.stop(now + 0.35);
+
+    // Click transient for the last 5
+    if (count <= 5) {
+      var click = audioCtx.createOscillator();
+      var cg = audioCtx.createGain();
+      click.type = 'square';
+      click.frequency.setValueAtTime(1200, now);
+      click.frequency.exponentialRampToValueAtTime(200, now + 0.02);
+      cg.gain.setValueAtTime(0.08, now);
+      cg.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+      click.connect(cg);
+      cg.connect(masterGain);
+      click.start(now);
+      click.stop(now + 0.05);
+    }
+  }
+
+  // Ignition burst at reveal – dramatic multi-layer
+  function playIgnitionSound() {
+    if (!audioCtxStarted) return;
+    var now = audioCtx.currentTime;
+
+    // Layer 1: rising sweep
+    var o1 = audioCtx.createOscillator();
+    var g1 = audioCtx.createGain();
+    o1.type = 'sawtooth';
+    o1.frequency.setValueAtTime(50, now);
+    o1.frequency.exponentialRampToValueAtTime(2000, now + 0.6);
+    g1.gain.setValueAtTime(0.2, now);
+    g1.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+    o1.connect(g1); g1.connect(masterGain);
+    o1.start(now); o1.stop(now + 0.9);
+
+    // Layer 2: sub bass impact
+    var o2 = audioCtx.createOscillator();
+    var g2 = audioCtx.createGain();
+    o2.type = 'sine';
+    o2.frequency.setValueAtTime(35, now);
+    g2.gain.setValueAtTime(0.4, now);
+    g2.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+    o2.connect(g2); g2.connect(masterGain);
+    o2.start(now); o2.stop(now + 0.7);
+
+    // Layer 3: noise burst
+    var bufferSize = Math.floor(audioCtx.sampleRate * 0.4);
+    var buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    var data = buffer.getChannelData(0);
+    for (var i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * 0.2;
+    }
+    var noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+    var ng = audioCtx.createGain();
+    ng.gain.setValueAtTime(0.25, now);
+    ng.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+    noise.connect(ng); ng.connect(masterGain);
+    noise.start(now);
+
+    // Layer 4: triumphant chord (C major)
+    var chordFreqs = [261.6, 329.6, 392.0, 523.3];
+    chordFreqs.forEach(function (f, idx) {
+      var co = audioCtx.createOscillator();
+      var cg = audioCtx.createGain();
+      co.type = 'sine';
+      co.frequency.setValueAtTime(f, now + 0.15);
+      cg.gain.setValueAtTime(0, now);
+      cg.gain.linearRampToValueAtTime(0.06, now + 0.3);
+      cg.gain.linearRampToValueAtTime(0.04, now + 1.5);
+      cg.gain.exponentialRampToValueAtTime(0.001, now + 3);
+      co.connect(cg); cg.connect(masterGain);
+      co.start(now + 0.15);
+      co.stop(now + 3.2);
+    });
+  }
+
+  // Victory shimmer – sustained pad after reveal
+  function playVictoryPad() {
+    if (!audioCtxStarted) return;
+    var now = audioCtx.currentTime;
+    var padFreqs = [130.8, 164.8, 196.0, 261.6, 329.6];
+    padFreqs.forEach(function (f, idx) {
+      var o = audioCtx.createOscillator();
+      var g = audioCtx.createGain();
+      o.type = 'sine';
+      o.frequency.value = f;
+      o.detune.value = (Math.random() - 0.5) * 10;
+      g.gain.setValueAtTime(0, now);
+      g.gain.linearRampToValueAtTime(0.03, now + 2);
+      g.gain.linearRampToValueAtTime(0.02, now + 6);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 10);
+      o.connect(g); g.connect(masterGain);
+      o.start(now);
+      o.stop(now + 10.5);
+    });
   }
 
   /* ------------------------------------------------
@@ -349,46 +574,49 @@
 
     function tick() {
       if (count < 0) {
-        // Countdown done → reveal
         countdownNumber.classList.remove('glitch');
         countdownOverlay.classList.remove('shake');
         triggerReveal();
         return;
       }
 
-      // Update number
       countdownNumber.textContent = count;
       countdownNumber.setAttribute('data-num', count);
 
-      // progress: 0 at start, 1 at end
       var progress = (COUNTDOWN_FROM - count) / COUNTDOWN_FROM;
 
-      // Smooth number entrance with fluid easing
+      // Number entrance animation
       gsap.fromTo(countdownNumber, {
-        scale: 1.15,
-        opacity: 0.2,
-        filter: 'blur(4px)'
+        scale: count <= 3 ? 1.4 : 1.15,
+        opacity: 0.1,
+        filter: 'blur(6px)',
+        rotateX: 30
       }, {
         scale: 1,
         opacity: 1,
         filter: 'blur(0px)',
+        rotateX: 0,
         duration: 0.5,
         ease: 'power3.out'
       });
 
-      // Subtle flicker in later stages
+      // Color shift as countdown progresses
+      var hue = 195 + progress * 80;
+      gsap.to(countdownNumber, {
+        color: 'hsl(' + hue + ', 100%, 85%)',
+        textShadow: '0 0 30px hsla(' + hue + ', 100%, 60%, 0.4), 0 0 60px hsla(' + (hue + 30) + ', 100%, 50%, 0.2)',
+        duration: 0.8, ease: 'power2.out'
+      });
+
+      // Flicker in later stages
       if (count <= 8) {
         gsap.to(countdownNumber, {
-          opacity: 0.5,
-          duration: 0.06,
-          delay: 0.55,
-          yoyo: true,
-          repeat: 1,
-          ease: 'none'
+          opacity: 0.4, duration: 0.06, delay: 0.55,
+          yoyo: true, repeat: 1, ease: 'none'
         });
       }
 
-      // Glitch on last 7 seconds (gradual onset)
+      // Glitch on last 7 seconds
       if (count <= 7) {
         countdownNumber.classList.add('glitch');
       }
@@ -398,25 +626,24 @@
         countdownOverlay.classList.add('shake');
       }
 
-      // Smoothly rising background glow
+      // Rising background glow
       gsap.to(countdownGlow, {
         opacity: progress * 0.55,
-        background: 'radial-gradient(circle at center, rgba(0, 212, 255, ' + (progress * 0.12) + ') 0%, rgba(99, 102, 241, ' + (progress * 0.07) + ') 40%, transparent 70%)',
-        duration: 0.9,
-        ease: 'power2.out'
+        background: 'radial-gradient(circle at center, rgba(0, 212, 255, ' + (progress * 0.15) + ') 0%, rgba(99, 102, 241, ' + (progress * 0.1) + ') 40%, transparent 70%)',
+        duration: 0.9, ease: 'power2.out'
       });
 
-      // Smoothly increase particle speed
+      // Particle speed ramp
       gsap.to({ val: particleSpeedMultiplier }, {
-        val: 1 + progress * 5,
-        duration: 0.9,
-        ease: 'power1.inOut',
+        val: 1 + progress * 6,
+        duration: 0.9, ease: 'power1.inOut',
         onUpdate: function () {
           particleSpeedMultiplier = this.targets()[0].val;
         }
       });
 
-      // Audio tension
+      // Audio
+      playCountdownTick(count);
       raiseTension(progress);
 
       count--;
@@ -435,118 +662,124 @@
     if (hasLaunched) return;
     hasLaunched = true;
 
+    ensureAudioContext();
+
     var tl = gsap.timeline({ defaults: { ease: 'power3.inOut' } });
 
-    // 1. Background intensifies smoothly
-    tl.to(mainContent, {
-      filter: 'brightness(1.3)',
-      duration: 0.6,
-      ease: 'power2.in'
+    // 1. Flash the button
+    tl.to(launchBtn, {
+      boxShadow: '0 0 60px rgba(0,212,255,0.6), 0 0 120px rgba(168,85,247,0.3)',
+      borderColor: '#00d4ff',
+      duration: 0.3
     });
 
-    // 2. Particles accelerate smoothly
+    // 2. Background intensifies
+    tl.to(mainContent, { filter: 'brightness(1.3)', duration: 0.5, ease: 'power2.in' });
+
+    // 3. Particles accelerate
     tl.to({ val: 1 }, {
-      val: 2.5,
-      duration: 0.8,
-      ease: 'power2.inOut',
+      val: 3,
+      duration: 0.7, ease: 'power2.inOut',
       onUpdate: function () { particleSpeedMultiplier = this.targets()[0].val; }
-    }, '-=0.4');
+    }, '-=0.3');
 
-    // 3. Screen slightly zooms
+    // 4. Screen zooms
+    tl.to(mainContent, { scale: 1.04, duration: 0.6, ease: 'power3.inOut' }, '-=0.4');
+
+    // 5. Flash white
     tl.to(mainContent, {
-      scale: 1.03,
-      duration: 0.7,
-      ease: 'power3.inOut'
-    }, '-=0.5');
-
-    // 4. Smooth fade to countdown
-    tl.to(mainContent, {
-      opacity: 0,
-      filter: 'brightness(1.8) blur(6px)',
-      duration: 0.6,
-      ease: 'power3.in'
+      opacity: 0, filter: 'brightness(2) blur(8px)',
+      duration: 0.5, ease: 'power3.in'
     });
 
-    // 5. Countdown overlay fades in
-    tl.call(function () {
-      countdownOverlay.classList.add('active');
-    });
+    // 6. Countdown overlay appears
+    tl.call(function () { countdownOverlay.classList.add('active'); });
 
-    tl.to(countdownOverlay, {
-      opacity: 1,
-      duration: 0.6,
-      ease: 'power2.out'
-    });
+    tl.to(countdownOverlay, { opacity: 1, duration: 0.6, ease: 'power2.out' });
 
-    // 6. Start the actual countdown
-    tl.call(function () {
-      startCountdown();
-    }, null, '+=0.3');
+    // Show countdown label
+    tl.to(countdownLabel, { opacity: 1, duration: 0.4, ease: 'power2.out' }, '-=0.3');
+
+    // Start countdown
+    tl.call(startCountdown);
   }
 
   /* ------------------------------------------------
-     FINAL REVEAL (After Countdown Hits 0)
-     The name is injected into the DOM ONLY here.
+     Magnetic hover effect
+     ------------------------------------------------ */
+  launchBtn.addEventListener('mousemove', function (e) {
+    var rect = launchBtn.getBoundingClientRect();
+    var bx = e.clientX - rect.left - rect.width / 2;
+    var by = e.clientY - rect.top - rect.height / 2;
+    gsap.to(launchBtn, {
+      x: bx * 0.15, y: by * 0.15,
+      duration: 0.4, ease: 'power3.out'
+    });
+  });
+
+  launchBtn.addEventListener('mouseleave', function () {
+    gsap.to(launchBtn, { x: 0, y: 0, duration: 0.6, ease: 'elastic.out(1.2, 0.5)' });
+  });
+
+  launchBtn.addEventListener('click', function (e) {
+    var ripple = launchBtn.querySelector('.btn-ripple');
+    var rect = launchBtn.getBoundingClientRect();
+    gsap.set(ripple, {
+      left: e.clientX - rect.left, top: e.clientY - rect.top,
+      width: 0, height: 0, opacity: 0.6
+    });
+    gsap.to(ripple, {
+      width: 500, height: 500, opacity: 0,
+      duration: 0.8, ease: 'power3.out'
+    });
+    initiateLaunch();
+  });
+
+  /* ------------------------------------------------
+     THE GRAND REVEAL
      ------------------------------------------------ */
   function triggerReveal() {
     // Fade out countdown
-    gsap.to(countdownOverlay, {
-      opacity: 0,
-      duration: 0.4,
-      ease: 'power2.in',
-      onComplete: function () {
-        countdownOverlay.classList.remove('active');
-        countdownOverlay.style.display = 'none';
-      }
-    });
+    gsap.to(countdownOverlay, { opacity: 0, duration: 0.5, ease: 'power2.in' });
 
-    // === DYNAMICALLY CREATE REVEAL CONTENT (name never in DOM before this) ===
-    revealContent.innerHTML = '';
+    // Activate reveal overlay
+    revealOverlay.classList.add('active');
+    revealOverlay.style.opacity = '1';
 
+    // === Build reveal DOM ===
     // Name wrapper
     var nameWrap = document.createElement('div');
     nameWrap.className = 'reveal-name-wrap';
-
-    var nameEl = document.createElement('h1');
+    var nameEl = document.createElement('div');
     nameEl.className = 'reveal-name';
 
-    // Build "PSGMX" as individual characters
-    var word1 = 'PSGMX';
-    for (var i = 0; i < word1.length; i++) {
-      var span = document.createElement('span');
-      span.className = 'char';
-      span.textContent = word1[i];
-      nameEl.appendChild(span);
-    }
-
-    // Space
-    var space = document.createElement('span');
-    space.className = 'char';
-    space.innerHTML = '&nbsp;';
-    nameEl.appendChild(space);
-
-    // Build "Forks" as individual characters with accent
-    var word2 = 'Forks';
-    for (var j = 0; j < word2.length; j++) {
-      var span2 = document.createElement('span');
-      span2.className = 'char word-accent';
-      span2.textContent = word2[j];
-      nameEl.appendChild(span2);
-    }
-
+    var letters = 'PSGMX Forks';
+    var words = letters.split(' ');
+    words.forEach(function (word, wi) {
+      var wordSpan = document.createElement('span');
+      wordSpan.className = wi === 1 ? 'word-accent' : '';
+      for (var ci = 0; ci < word.length; ci++) {
+        var charSpan = document.createElement('span');
+        charSpan.className = 'char';
+        charSpan.textContent = word[ci];
+        wordSpan.appendChild(charSpan);
+      }
+      nameEl.appendChild(wordSpan);
+    });
     nameWrap.appendChild(nameEl);
     revealContent.appendChild(nameWrap);
 
     // Subtitle
     var subtitle = document.createElement('p');
     subtitle.className = 'reveal-subtitle';
-    subtitle.textContent = 'Open Source Community · Department of Computer Applications · PSG Tech';
+    subtitle.textContent = 'The Open Source Community – PSG Tech';
+    subtitle.style.opacity = '0'; subtitle.style.transform = 'translateY(15px)';
     revealContent.appendChild(subtitle);
 
     // GitHub logo
     var ghLogo = document.createElement('div');
     ghLogo.className = 'github-logo';
-    ghLogo.innerHTML = '<svg viewBox="0 0 98 96" xmlns="http://www.w3.org/2000/svg" class="gh-svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M48.854 0C21.839 0 0 22 0 49.217c0 21.756 13.993 40.172 33.405 46.69 2.427.49 3.316-1.059 3.316-2.362 0-1.141-.08-5.052-.08-9.127-13.59 2.934-16.42-5.867-16.42-5.867-2.184-5.704-5.42-7.17-5.42-7.17-4.448-3.015.324-3.015.324-3.015 4.934.326 7.523 5.052 7.523 5.052 4.367 7.496 11.404 5.378 14.235 4.074.404-3.178 1.699-5.378 3.074-6.6-10.839-1.141-22.243-5.378-22.243-24.283 0-5.378 1.94-9.778 5.014-13.2-.485-1.222-2.184-6.275.486-13.038 0 0 4.125-1.304 13.426 5.052a46.97 46.97 0 0 1 12.214-1.63c4.125 0 8.33.571 12.213 1.63 9.302-6.356 13.427-5.052 13.427-5.052 2.67 6.763.97 11.816.485 13.038 3.155 3.422 5.015 7.822 5.015 13.2 0 18.905-11.404 23.06-22.324 24.283 1.78 1.548 3.316 4.481 3.316 9.126 0 6.6-.08 11.897-.08 13.526 0 1.304.89 2.853 3.316 2.364 19.412-6.52 33.405-24.935 33.405-46.691C97.707 22 75.788 0 48.854 0z"/></svg>';
+    ghLogo.innerHTML = '<svg class="gh-svg" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>';
     revealContent.appendChild(ghLogo);
 
     // GitHub link
@@ -564,113 +797,89 @@
     liveText.textContent = 'WE ARE LIVE.';
     revealContent.appendChild(liveText);
 
-    // Now animate the reveal overlay in
-    revealOverlay.classList.add('active');
-
+    // === Animate the reveal ===
     var tl = gsap.timeline({ delay: 0.3 });
 
-    // Energy burst – smooth expansion
+    // Energy burst
     tl.to(energyBurst, {
-      width: '250vmax',
-      height: '250vmax',
-      opacity: 0.85,
-      duration: 1.4,
-      ease: 'power4.out'
+      width: '280vmax', height: '280vmax', opacity: 0.8,
+      duration: 1.4, ease: 'power4.out'
+    });
+    tl.to(energyBurst, {
+      opacity: 0, duration: 1.2, ease: 'power2.inOut'
+    }, '-=0.6');
+
+    // Reveal rings expand
+    tl.to(revealRings, {
+      opacity: 1, duration: 0.3
+    }, 0.2);
+    revealRings.forEach(function (ring, i) {
+      tl.fromTo(ring, {
+        scale: 0.3, opacity: 0
+      }, {
+        scale: 1 + i * 0.5, opacity: 0.3 - i * 0.08,
+        duration: 1.5, ease: 'power3.out'
+      }, 0.3 + i * 0.15);
+      tl.to(ring, { opacity: 0, duration: 1, ease: 'power2.inOut' }, 1.2 + i * 0.1);
     });
 
-    tl.to(energyBurst, {
-      opacity: 0,
-      duration: 1,
-      ease: 'power2.inOut'
-    }, '-=0.5');
-
     // Reveal overlay visible
-    tl.to(revealOverlay, {
-      opacity: 1,
-      duration: 0.5,
-      ease: 'power2.out'
-    }, 0);
+    tl.to(revealOverlay, { opacity: 1, duration: 0.5, ease: 'power2.out' }, 0);
 
     // Ignition sound
-    tl.call(function () { playIgnitionSound(); }, null, 0.2);
+    tl.call(playIgnitionSound, null, 0.1);
 
-    // Character stagger reveal – smooth and dramatic
+    // Character stagger reveal
     var chars = nameEl.querySelectorAll('.char');
     tl.to(chars, {
-      opacity: 1,
-      y: 0,
-      scale: 1,
-      duration: 0.8,
-      stagger: 0.07,
+      opacity: 1, y: 0, scale: 1, rotateX: 0,
+      duration: 0.9, stagger: 0.06,
       ease: 'power4.out'
-    }, '-=0.6');
+    }, '-=0.8');
 
     // Light sweep
-    tl.call(function () { nameWrap.classList.add('sweep'); }, null, '-=0.2');
+    tl.call(function () { nameWrap.classList.add('sweep'); }, null, '-=0.3');
 
-    // Glow pulse on name after stagger
+    // Subtle glow on name (reduced to not drown "Forks")
     tl.to(nameEl, {
-      textShadow: '0 0 40px rgba(0, 212, 255, 0.4), 0 0 80px rgba(168, 85, 247, 0.2)',
-      duration: 1,
-      ease: 'power2.inOut'
-    }, '-=0.2');
-
-    // Subtitle
-    tl.to(subtitle, {
-      opacity: 1,
-      y: 0,
-      duration: 0.7,
-      ease: 'power3.out'
-    }, '-=0.6');
-
-    // GitHub logo
-    tl.to(ghLogo, {
-      opacity: 1,
-      y: 0,
-      scale: 1,
-      duration: 0.8,
-      ease: 'power3.out'
-    }, '-=0.4');
-
-    // GitHub link
-    tl.to(ghLink, {
-      opacity: 1,
-      y: 0,
-      duration: 0.6,
-      ease: 'power3.out'
+      textShadow: '0 0 15px rgba(0, 212, 255, 0.25), 0 0 30px rgba(168, 85, 247, 0.1)',
+      duration: 1.2, ease: 'power2.inOut'
     }, '-=0.3');
 
+    // Subtitle
+    tl.to(subtitle, { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out' }, '-=0.7');
+
+    // GitHub logo
+    tl.to(ghLogo, { opacity: 1, y: 0, scale: 1, duration: 0.8, ease: 'power3.out' }, '-=0.4');
+
+    // GitHub link
+    tl.to(ghLink, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, '-=0.4');
+
     // "WE ARE LIVE."
-    tl.to(liveText, {
-      opacity: 1,
-      scale: 1,
-      duration: 1,
-      ease: 'power4.out'
-    }, '-=0.2');
+    tl.to(liveText, { opacity: 1, scale: 1, duration: 1, ease: 'power4.out' }, '-=0.3');
 
     // Confetti
-    tl.call(function () { launchConfetti(); }, null, '-=0.8');
+    tl.call(launchConfetti, null, '-=0.8');
 
-    // Brighten background smoothly
+    // Victory pad
+    tl.call(playVictoryPad, null, '-=0.5');
+
+    // Brighten background
     tl.to(revealOverlay, {
-      background: 'radial-gradient(ellipse at center, rgba(15, 23, 42, 0.88) 0%, rgba(30, 27, 75, 0.93) 100%)',
-      duration: 2.5,
-      ease: 'power2.inOut'
-    }, '-=1.5');
-
-    // Reset particle speed
-    particleSpeedMultiplier = 1;
+      background: 'radial-gradient(ellipse at center, rgba(15, 23, 42, 0.85) 0%, rgba(30, 27, 75, 0.92) 100%)',
+      duration: 3, ease: 'power2.inOut'
+    }, '-=2');
   }
 
   /* ------------------------------------------------
-     Opening Animation Sequence
+     OPENING SEQUENCE (Enhanced)
      ------------------------------------------------ */
   function playOpeningSequence() {
     var tl = gsap.timeline({ defaults: { ease: 'power2.out' } });
 
-    // Preloader line expands smoothly
-    tl.to(preloaderLine, { width: '240px', duration: 1, ease: 'power3.out' });
-    tl.to(preloaderLine, { width: '100vw', duration: 0.8, ease: 'power3.inOut' });
+    // Preloader line expands
+    tl.to(preloaderLine, { width: '200px', duration: 0.8, ease: 'power3.out' });
+    tl.to(preloaderLine, { width: '100vw', duration: 0.7, ease: 'power3.inOut' });
 
     // Preloader fades
     tl.to(preloader, {
@@ -679,65 +888,92 @@
     });
 
     // Main content visible
-    tl.to(mainContent, { opacity: 1, duration: 0.5, ease: 'power2.out' }, '-=0.3');
+    tl.to(mainContent, { opacity: 1, duration: 0.6, ease: 'power2.out' }, '-=0.3');
+
+    // Background grid fades in
+    tl.to(bgGrid, { opacity: 1, duration: 1.5, ease: 'power2.inOut' }, '-=0.4');
+
+    // Ambient orbs
+    tl.to(ambientOrbs, { opacity: 1, duration: 2, stagger: 0.3, ease: 'power2.inOut' }, '-=1.2');
+
+    // Start ambient orb floating
+    tl.call(function () { animateAmbientOrbs(); }, null, '-=1.5');
 
     // Particle canvas
-    tl.to(particleCanvas, { opacity: 1, duration: 1.2, ease: 'power2.inOut' }, '-=0.3');
+    tl.to(particleCanvas, { opacity: 1, duration: 1.2, ease: 'power2.inOut' }, '-=1.5');
+
+    // Start scan line
+    tl.call(animateScanLine, null, '-=0.5');
+
+    // Orbit rings fade in
+    tl.to(orbitRings, { opacity: 1, duration: 1, stagger: 0.15, ease: 'power2.out' }, '-=1');
+
+    // Orbit dots
+    tl.to(orbitDots, { opacity: 1, duration: 0.8, stagger: 0.2, ease: 'power2.out' }, '-=0.6');
 
     // Abstract symbol fades in from blur
     tl.to(abstractSymbol, {
       opacity: 1, filter: 'blur(0px)', duration: 1.5, ease: 'power3.out'
     }, '-=0.8');
 
-    // Tagline lines reveal one by one
-    tl.to(taglineLines, {
-      opacity: 1, y: 0, duration: 0.8, stagger: 0.25, ease: 'power3.out'
-    }, '-=0.7');
+    // Symbol pulse
+    tl.to(symbolPulse, { opacity: 1, duration: 0.5 }, '-=0.5');
 
-    // Launch button appears
-    tl.to(launchSection, { opacity: 1, duration: 0.7, ease: 'power2.out' }, '-=0.3');
+    // Tagline lines with scramble
+    tl.call(function () {
+      scrambleText(document.getElementById('tagline1'), 'An Open Source Movement', 800);
+    });
+    tl.to('.tl-1', { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, '-=0.1');
+
+    // Tagline divider
+    tl.to(taglineDivider, { width: '120px', opacity: 0.5, duration: 0.5, ease: 'power3.out' }, '-=0.2');
+
+    tl.call(function () {
+      scrambleText(document.getElementById('tagline2'), 'Department of Computer Applications', 600);
+    });
+    tl.to('.tl-2', { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, '-=0.1');
+
+    tl.call(function () {
+      scrambleText(document.getElementById('tagline3'), 'PSG Tech', 400);
+    });
+    tl.to('.tl-3', { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, '-=0.1');
+
+    // Typing line
+    tl.to(typingLine, { opacity: 1, duration: 0.4 }, '-=0.2');
+    tl.call(function () { typeMessage(0); });
+
+    // Launch button + outer ring
+    tl.to(launchSection, { opacity: 1, duration: 0.7, ease: 'power2.out' }, '-=0.2');
+    tl.to(btnOuterRing, { opacity: 1, duration: 0.5 }, '-=0.3');
+
+    // Corner decorations
+    tl.to(cornerDecors, { opacity: 0.5, duration: 0.5, stagger: 0.08, ease: 'power2.out' }, '-=0.4');
+
+    // Status bar
+    tl.to(statusBar, { opacity: 1, duration: 0.4 }, '-=0.2');
 
     // Audio toggle
     tl.to(audioToggle, { opacity: 1, duration: 0.3 }, '-=0.1');
   }
 
   /* ------------------------------------------------
-     Event Listeners
+     Ambient orb floating
      ------------------------------------------------ */
-  window.addEventListener('resize', resizeCanvas);
-  window.addEventListener('mousemove', function (e) {
-    mouseX = e.clientX;
-    mouseY = e.clientY;
-  });
-
-  launchBtn.addEventListener('click', initiateLaunch);
-  audioToggle.addEventListener('click', toggleAudio);
+  function animateAmbientOrbs() {
+    ambientOrbs.forEach(function (orb, i) {
+      gsap.to(orb, {
+        x: (Math.random() - 0.5) * 80,
+        y: (Math.random() - 0.5) * 80,
+        duration: 6 + i * 2,
+        ease: 'sine.inOut',
+        yoyo: true, repeat: -1
+      });
+    });
+  }
 
   /* ------------------------------------------------
-     Init
+     Event Listeners
      ------------------------------------------------ */
-  function init() {
-    initParticles();
-    initMagneticButton();
-
-    if (typeof gsap !== 'undefined') {
-      playOpeningSequence();
-    } else {
-      window.addEventListener('load', function () {
-        if (typeof gsap !== 'undefined') {
-          playOpeningSequence();
-        } else {
-          preloader.style.display = 'none';
-          mainContent.style.opacity = '1';
-          particleCanvas.style.opacity = '1';
-        }
-      });
-    }
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
+  audioToggle.addEventListener('click', toggleAudio);
+  window.addEventListener('load', playOpeningSequence);
 })();
