@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Grand Launch – Department of Computer Applications, PSG Tech</title>
+    <meta name="description"
+        content="The Grand Open Source Launch – Department of Computer Applications, PSG Tech. An open source movement." />
+    <meta name="theme-color" content="#050816" />
+    <meta property="og:title" content="Grand Open Source Launch – PSG Tech" />
+    <meta property="og:description"
+        content="An open source movement by the Department of Computer Applications, PSG Tech." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://psgmxforks.github.io/psgmxforks-launch/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Grand Open Source Launch – PSG Tech" />
+    <meta name="twitter:description"
+        content="An open source movement by the Department of Computer Applications, PSG Tech." />
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚀</text></svg>" />
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=Orbitron:wght@400;500;600;700;800;900&display=swap"
+        rel="stylesheet" />
+
+    <!-- GSAP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+
+    <!-- ============================================ -->
+    <!-- PRELOADER / OPENING CEREMONY                -->
+    <!-- ============================================ -->
+    <div id="preloader" class="preloader">
+        <div class="preloader-line" id="preloaderLine"></div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- PARTICLE CANVAS BACKGROUND                  -->
+    <!-- ============================================ -->
+    <canvas id="particleCanvas"></canvas>
+
+    <!-- ============================================ -->
+    <!-- MAIN CONTENT (Pre-Launch – Name Hidden)     -->
+    <!-- ============================================ -->
+    <main id="mainContent" class="main-content">
+
+        <!-- Abstract glowing symbol (NOT the name) -->
+        <div class="abstract-symbol" id="abstractSymbol">
+            <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" class="symbol-svg">
+                <circle cx="60" cy="60" r="54" stroke="url(#symGrad)" stroke-width="1.5" opacity="0.6" />
+                <circle cx="60" cy="60" r="38" stroke="url(#symGrad)" stroke-width="1" opacity="0.35" />
+                <circle cx="60" cy="60" r="22" stroke="url(#symGrad)" stroke-width="0.8" opacity="0.2" />
+                <!-- Fork abstraction -->
+                <path d="M48 42 L60 28 L72 42" stroke="url(#symGrad)" stroke-width="2" stroke-linecap="round"
+                    fill="none" />
+                <line x1="60" y1="28" x2="60" y2="78" stroke="url(#symGrad)" stroke-width="2" stroke-linecap="round" />
+                <path d="M48 72 L60 86 L72 72" stroke="url(#symGrad)" stroke-width="2" stroke-linecap="round"
+                    fill="none" />
+                <defs>
+                    <linearGradient id="symGrad" x1="0" y1="0" x2="120" y2="120">
+                        <stop offset="0%" stop-color="#00d4ff" />
+                        <stop offset="50%" stop-color="#6366f1" />
+                        <stop offset="100%" stop-color="#a855f7" />
+                    </linearGradient>
+                </defs>
+            </svg>
+            <div class="symbol-glow"></div>
+        </div>
+
+        <!-- Taglines (NO community name here) -->
+        <div class="tagline-block" id="taglineBlock">
+            <p class="tagline-line tl-1">An Open Source Movement</p>
+            <p class="tagline-line tl-2">Department of Computer Applications</p>
+            <p class="tagline-line tl-3">PSG Tech</p>
+        </div>
+
+        <!-- Grand Launch Button -->
+        <div class="launch-section" id="launchSection">
+            <button id="launchBtn" class="launch-btn" aria-label="Initiate Launch">
+                <span class="btn-text">INITIATE LAUNCH</span>
+                <span class="btn-glow"></span>
+                <span class="btn-ripple"></span>
+            </button>
+        </div>
+    </main>
+
+    <!-- ============================================ -->
+    <!-- COUNTDOWN OVERLAY                            -->
+    <!-- ============================================ -->
+    <div id="countdownOverlay" class="countdown-overlay">
+        <div class="countdown-bg-glow" id="countdownGlow"></div>
+        <div class="countdown-number" id="countdownNumber">10</div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- REVEAL OVERLAY (Post-Countdown)              -->
+    <!-- ============================================ -->
+    <div id="revealOverlay" class="reveal-overlay">
+        <!-- Energy burst -->
+        <div class="energy-burst" id="energyBurst"></div>
+
+        <!-- Reveal Content – injected dynamically for strict hidden identity -->
+        <div class="reveal-content" id="revealContent">
+            <!-- Name will be injected here by JS after countdown -->
+        </div>
+
+        <!-- Confetti canvas -->
+        <canvas id="confettiCanvas"></canvas>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- AUDIO TOGGLE                                 -->
+    <!-- ============================================ -->
+    <button id="audioToggle" class="audio-toggle" aria-label="Toggle audio">
+        <svg class="audio-icon audio-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        </svg>
+        <svg class="audio-icon audio-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+    </button>
+
+    <!-- Scripts -->
+    <script src="script.js"></script>
+</body>
+
+</html>
